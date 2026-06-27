@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import { slugify } from "@/lib/utils";
-import { Trash2, Upload, GripVertical } from "lucide-react";
+import { Trash2, Upload, GripVertical, ToggleLeft, ToggleRight } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -162,7 +162,7 @@ export default function ProductForm({ initial }: { initial?: InitialData }) {
             <span>Taille</span><span>Stock</span><span>Actif</span>
           </div>
           {sizeRows.map((row, i) => (
-            <div key={row.size} className="grid grid-cols-3 items-center px-4 py-2 gap-4">
+            <div key={row.size} className="grid grid-cols-3 items-center px-4 py-3 gap-4">
               <span className="text-white text-sm font-semibold">{row.size}</span>
               <input
                 type="number"
@@ -171,12 +171,16 @@ export default function ProductForm({ initial }: { initial?: InitialData }) {
                 onChange={(e) => updateSize(i, "stock", parseInt(e.target.value) || 0)}
                 className="bg-[#111] border border-[#222] text-white text-sm px-3 h-9 w-20 focus:outline-none focus:border-white"
               />
-              <input
-                type="checkbox"
-                checked={row.isActive}
-                onChange={(e) => updateSize(i, "isActive", e.target.checked)}
-                className="w-4 h-4 accent-white"
-              />
+              <button
+                type="button"
+                onClick={() => updateSize(i, "isActive", !row.isActive)}
+                className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider transition-colors min-h-[44px] ${
+                  row.isActive ? "text-white" : "text-[#444] hover:text-[#888]"
+                }`}
+              >
+                {row.isActive ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
+                <span className="hidden sm:inline">{row.isActive ? "On" : "Off"}</span>
+              </button>
             </div>
           ))}
         </div>
@@ -184,10 +188,18 @@ export default function ProductForm({ initial }: { initial?: InitialData }) {
 
       {/* Visibility */}
       <section className="border-t border-[#111] pt-6">
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="w-4 h-4 accent-white" />
-          <span className="text-sm text-white">Produit visible sur le site</span>
-        </label>
+        <button
+          type="button"
+          onClick={() => setIsActive((v) => !v)}
+          className="flex items-center gap-3 min-h-[44px] w-full text-left"
+        >
+          {isActive
+            ? <ToggleRight size={22} className="text-white shrink-0" />
+            : <ToggleLeft  size={22} className="text-[#444] shrink-0" />}
+          <span className={`text-sm transition-colors ${isActive ? "text-white" : "text-[#555]"}`}>
+            Produit visible sur le site
+          </span>
+        </button>
       </section>
 
       {/* Actions */}
