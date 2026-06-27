@@ -79,14 +79,29 @@ function OrderForm() {
           items: [{ productId, size, quantity: qty }],
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.orderId) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.orderId) {
         router.push(`/confirmation/${data.orderId}`);
+        return;
+      }
+      // Map server-side field errors back onto the form
+      if (data?.error?.fieldErrors) {
+        const fe = data.error.fieldErrors as Record<string, string[]>;
+        setErrors((prev) => ({
+          ...prev,
+          ...Object.fromEntries(
+            Object.entries(fe).map(([k, v]) => [k, v[0] ?? ""])
+          ),
+        }));
+        addToast("Veuillez corriger les erreurs dans le formulaire.", "error");
       } else {
-        addToast("Erreur lors de la commande. Réessayez.", "error");
+        const msg = typeof data?.error === "string"
+          ? data.error
+          : "Erreur lors de la commande. Réessayez.";
+        addToast(msg, "error");
       }
     } catch {
-      addToast("Erreur réseau. Réessayez.", "error");
+      addToast("Erreur réseau. Vérifiez votre connexion.", "error");
     } finally {
       setLoading(false);
     }

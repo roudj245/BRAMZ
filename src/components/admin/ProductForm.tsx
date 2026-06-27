@@ -36,8 +36,9 @@ export default function ProductForm({ initial }: { initial?: InitialData }) {
     initial?.sizes?.map((s) => ({ size: s.size, stock: s.stock, isActive: s.isActive })) ||
     SIZES.map((s) => ({ size: s, stock: 0, isActive: false }))
   );
-  const [uploading, setUploading] = useState(false);
-  const [saving,    setSaving]    = useState(false);
+  const [uploading,   setUploading]   = useState(false);
+  const [saving,      setSaving]      = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   function handleNameChange(v: string) {
     setName(v);
@@ -68,6 +69,7 @@ export default function ProductForm({ initial }: { initial?: InitialData }) {
       return;
     }
     setSaving(true);
+    setFieldErrors({});
     const body = {
       name, slug, description, price: parseFloat(price),
       category, color, images, isActive,
@@ -84,36 +86,54 @@ export default function ProductForm({ initial }: { initial?: InitialData }) {
       if (res.ok) {
         addToast(initial?.id ? "Produit mis à jour" : "Produit créé", "success");
         router.push("/admin/produits");
-      } else {
-        addToast("Erreur lors de la sauvegarde", "error");
+        return;
       }
-    } finally { setSaving(false); }
+      const data = await res.json().catch(() => null);
+      if (data?.error?.fieldErrors) {
+        const fe = data.error.fieldErrors as Record<string, string[]>;
+        setFieldErrors(Object.fromEntries(
+          Object.entries(fe).map(([k, v]) => [k, v[0] ?? ""])
+        ));
+        addToast("Veuillez corriger les erreurs ci-dessous.", "error");
+      } else {
+        const msg = typeof data?.error === "string"
+          ? data.error
+          : "Erreur lors de la sauvegarde";
+        addToast(msg, "error");
+      }
+    } catch {
+      addToast("Erreur réseau. Vérifiez votre connexion.", "error");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <div className="max-w-2xl space-y-5">
       {/* Basic info */}
       <section className="space-y-4">
-        <Input label="Nom du produit *" value={name} onChange={(e) => handleNameChange(e.target.value)} />
-        <Input label="Slug (URL)" value={slug} onChange={(e) => setSlug(e.target.value)} />
+        <Input label="Nom du produit *" value={name} onChange={(e) => handleNameChange(e.target.value)} error={fieldErrors.name} />
+        <Input label="Slug (URL)" value={slug} onChange={(e) => setSlug(e.target.value)} error={fieldErrors.slug} />
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium uppercase tracking-wider text-[#AAA]">Catégorie *</label>
             <select value={category} onChange={(e) => setCategory(e.target.value)}
-              className="bg-[#111] border border-[#222] focus:border-white text-white text-sm h-12 px-4 focus:outline-none">
+              className={`bg-[#111] border focus:border-white text-white text-sm h-12 px-4 focus:outline-none ${fieldErrors.category ? "border-[#FF4444]" : "border-[#222]"}`}>
               <option value="slim-fit">Slim Fit</option>
               <option value="regular-fit">Regular Fit</option>
               <option value="relaxed-fit">Relaxed Fit</option>
               <option value="oversize">Oversize</option>
             </select>
+            {fieldErrors.category && <span className="text-xs text-[#FF4444]">{fieldErrors.category}</span>}
           </div>
-          <Input label="Couleur *" value={color} onChange={(e) => setColor(e.target.value)} placeholder="blanc, noir…" />
+          <Input label="Couleur *" value={color} onChange={(e) => setColor(e.target.value)} placeholder="blanc, noir…" error={fieldErrors.color} />
         </div>
-        <Input label="Prix (DZD) *" type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
+        <Input label="Prix (DZD) *" type="number" value={price} onChange={(e) => setPrice(e.target.value)} error={fieldErrors.price} />
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-medium uppercase tracking-wider text-[#AAA]">Description *</label>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
-            className="bg-[#111] border border-[#222] focus:border-white text-white text-sm px-4 py-3 resize-none focus:outline-none transition-colors" />
+            className={`bg-[#111] border focus:border-white text-white text-sm px-4 py-3 resize-none focus:outline-none transition-colors ${fieldErrors.description ? "border-[#FF4444]" : "border-[#222]"}`} />
+          {fieldErrors.description && <span className="text-xs text-[#FF4444]">{fieldErrors.description}</span>}
         </div>
       </section>
 
