@@ -44,7 +44,7 @@ function OrderForm() {
   const unitPrice  = product?.price ?? 0;
   const subtotal   = unitPrice * qty;
   const offerResult = product
-    ? calculateBestOffer([{ quantity: qty, unitPrice }], offers)
+    ? calculateBestOffer([{ productId, quantity: qty, unitPrice }], offers)
     : null;
   const discount   = offerResult?.savings ?? 0;
   const total      = subtotal - discount;
