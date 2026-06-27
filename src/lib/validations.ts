@@ -27,7 +27,7 @@ export const productSchema = z.object({
   slug:        z.string().min(2),
   description: z.string().min(10),
   price:       z.number().min(1),
-  category:    z.enum(["graphique", "minimaliste", "oversize"]),
+  category:    z.enum(["slim-fit", "regular-fit", "relaxed-fit", "oversize"]),
   color:       z.string().min(1),
   images:      z.array(z.string()).min(1).max(5),
   isActive:    z.boolean(),
